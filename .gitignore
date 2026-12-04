@@ -1,0 +1,24 @@
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment variables & local secrets
+.env
+.env.*
+!.env.example
+
+# Temporary / duplicate working folder (raw MySQL .frm/.ibd + duplicate .accdb)
+Nowy folder (4)/
+
+# Access lock files
+*.laccdb
+*.ldb
+
+# OS / IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
