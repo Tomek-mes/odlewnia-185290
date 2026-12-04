@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Lista wytopów – Odlewnia{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h3 mb-0">Rejestr wytopów</h1>
+        <p class="text-muted small mb-0">Przegląd przeprowadzonych wytopów z kontrolą zgodności składu chemicznego.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('raporty') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-file-earmark-bar-graph me-1"></i>Raporty
+        </a>
+        <a href="{{ url_for('dodaj_wytop') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>Dodaj wytop
+        </a>
+    </div>
+</div>
+
+<!-- Karty podsumowania -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card shadow-sm kpi-card h-100">
+            <div class="card-body py-3">
+                <div class="text-muted small">Wyświetlane wytopy</div>
+                <div class="fs-4 fw-bold">{{ stats.liczba_wytopow }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card shadow-sm kpi-card kpi-success h-100">
+            <div class="card-body py-3">
+                <div class="text-muted small">Łączna masa stopu</div>
+                <div class="fs-4 fw-bold">{{ "%.3f"|format(stats.suma_ton) }} t</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card shadow-sm kpi-card kpi-danger h-100">
+            <div class="card-body py-3">
+                <div class="text-muted small">Skład poza normą</div>
+                <div class="fs-4 fw-bold text-danger">{{ stats.poza_norma }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card shadow-sm kpi-card kpi-warning h-100">
+            <div class="card-body py-3">
+                <div class="text-muted small">Bez pobranej próbki</div>
+                <div class="fs-4 fw-bold text-warning-emphasis">{{ stats.bez_probki }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Pasek filtrowania -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <form method="get" action="{{ url_for('lista_wytopow') }}" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="gatunek_id" class="form-label small fw-semibold">Gatunek stopu</label>
+                <select id="gatunek_id" name="gatunek_id" class="form-select">
+                    <option value="">-- Wszystkie gatunki --</option>
+                    {% for g in gatunki %}
+                        <option value="{{ g.id }}" {% if wybrany_gatunek == g.id %}selected{% endif %}>
+                            {{ g.kod_gatunku }} – {{ g.nazwa }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="piec_id" class="form-label small fw-semibold">Piec topielny</label>
+                <select id="piec_id" name="piec_id" class="form-select">
+                    <option value="">-- Wszystkie piece --</option>
+                    {% for pc in piece %}
+                        <option value="{{ pc.id }}" {% if wybrany_piec == pc.id %}selected{% endif %}>
+                            {{ pc.symbol }} ({{ pc.status }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="status" class="form-label small fw-semibold">Status analizy</label>
+                <select id="status" name="status" class="form-select">
+                    <option value="" {% if not wybrany_status %}selected{% endif %}>-- Wszystkie --</option>
+                    <option value="poza_norma" {% if wybrany_status == 'poza_norma' %}selected{% endif %}>Tylko poza normą</option>
+                    <option value="brak_probki" {% if wybrany_status == 'brak_probki' %}selected{% endif %}>Tylko bez próbki</option>
+                    <option value="ok" {% if wybrany_status == 'ok' %}selected{% endif %}>Tylko w normie (OK)</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-dark w-100">
+                    <i class="bi bi-funnel me-1"></i>Filtruj
+                </button>
+                <a href="{{ url_for('lista_wytopow') }}" class="btn btn-outline-secondary" title="Wyczyść filtry">
+                    <i class="bi bi-x-lg"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Tabela wytopów -->
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>Nr wytopu</th>
+                    <th>Data spustu</th>
+                    <th>Gatunek</th>
+                    <th>Piec</th>
+                    <th class="text-end">Masa [t]</th>
+                    <th class="text-end">Temp. [°C]</th>
+                    <th class="text-center">Próbki</th>
+                    <th class="text-center">Status składu</th>
+                    <th class="text-end">Akcje</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for w in wytopy %}
+                    {% set odch = (w.liczba_odchylen or 0)|int %}
+                    {% set prob = (w.liczba_probek or 0)|int %}
+                    <tr class="{% if odch > 0 %}table-danger{% elif prob == 0 %}table-warning{% endif %}">
+                        <td class="fw-semibold">
+                            <a href="{{ url_for('szczegoly_wytopu', wytop_id=w.id) }}" class="text-decoration-none">
+                                {{ w.numer_wytopu }}
+                            </a>
+                        </td>
+                        <td>{{ w.data_wytopu.strftime('%Y-%m-%d %H:%M') if w.data_wytopu is not string else w.data_wytopu }}</td>
+                        <td>
+                            <span class="badge bg-secondary">{{ w.kod_gatunku }}</span>
+                            <span class="d-none d-xl-inline text-muted small ms-1">{{ w.nazwa_gatunku }}</span>
+                        </td>
+                        <td>{{ w.symbol_pieca }}</td>
+                        <td class="text-end">{{ "%.3f"|format(w.masa_ton) }}</td>
+                        <td class="text-end">{{ "%.1f"|format(w.temperatura_spustu) }}</td>
+                        <td class="text-center">{{ prob }}</td>
+                        <td class="text-center">
+                            {% if odch > 0 %}
+                                <span class="badge bg-danger">
+                                    <i class="bi bi-exclamation-triangle-fill me-1"></i>POZA NORMĄ ({{ odch }})
+                                </span>
+                            {% elif prob == 0 %}
+                                <span class="badge bg-warning text-dark">
+                                    <i class="bi bi-hourglass-split me-1"></i>Brak próbki
+                                </span>
+                            {% else %}
+                                <span class="badge bg-success">
+                                    <i class="bi bi-check-circle-fill me-1"></i>W normie
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a href="{{ url_for('szczegoly_wytopu', wytop_id=w.id) }}" class="btn btn-sm btn-outline-primary">
+                                Szczegóły
+                            </a>
+                            <a href="{{ url_for('edytuj_wytop', wytop_id=w.id) }}" class="btn btn-sm btn-outline-secondary">
+                                Edytuj
+                            </a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="9" class="text-center text-muted py-4">
+                            Brak wytopów spełniających wybrane kryteria filtrowania.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

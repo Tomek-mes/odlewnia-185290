@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}{% if tryb == 'edycja' %}Edycja wytopu{% else %}Nowy wytop{% endif %} – Odlewnia{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white">
+                <h1 class="h5 mb-0">
+                    {% if tryb == 'edycja' %}
+                        <i class="bi bi-pencil-square me-2"></i>Edycja wytopu {{ form_data.numer_wytopu }}
+                    {% else %}
+                        <i class="bi bi-plus-circle me-2"></i>Dodawanie nowego wytopu
+                    {% endif %}
+                </h1>
+            </div>
+            <div class="card-body">
+                <form method="post" novalidate>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="numer_wytopu" class="form-label fw-semibold">Numer wytopu *</label>
+                            <input type="text" id="numer_wytopu" name="numer_wytopu" class="form-control"
+                                   maxlength="30" required placeholder="np. W-2026-043"
+                                   value="{{ form_data.get('numer_wytopu', '') }}">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="data_wytopu" class="form-label fw-semibold">Data i godzina spustu *</label>
+                            <input type="datetime-local" id="data_wytopu" name="data_wytopu" class="form-control" required
+                                   value="{{ form_data.get('data_wytopu_input', '') }}">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="id_gatunku" class="form-label fw-semibold">Gatunek stopu *</label>
+                            <select id="id_gatunku" name="id_gatunku" class="form-select" required>
+                                <option value="">-- Wybierz gatunek --</option>
+                                {% for g in gatunki %}
+                                    <option value="{{ g.id }}" {% if form_data.get('id_gatunku') == g.id %}selected{% endif %}>
+                                        {{ g.kod_gatunku }} – {{ g.nazwa }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="id_pieca" class="form-label fw-semibold">Piec topielny *</label>
+                            <select id="id_pieca" name="id_pieca" class="form-select" required>
+                                <option value="">-- Wybierz piec --</option>
+                                {% for pc in piece %}
+                                    <option value="{{ pc.id }}" {% if form_data.get('id_pieca') == pc.id %}selected{% endif %}>
+                                        {{ pc.symbol }} – {{ pc.nazwa }} ({{ "%.1f"|format(pc.pojemnosc_ton) }} t, {{ pc.status }})
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="masa_ton" class="form-label fw-semibold">Masa wytopu [t] *</label>
+                            <input type="number" id="masa_ton" name="masa_ton" class="form-control"
+                                   step="0.001" min="0.001" required placeholder="np. 3.250"
+                                   value="{{ form_data.get('masa_ton_input', '') }}">
+                            <div class="form-text">Podaj masę w tonach (np. 2.850 t = 2850 kg).</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="temperatura_spustu" class="form-label fw-semibold">Temperatura spustu [°C] *</label>
+                            <input type="number" id="temperatura_spustu" name="temperatura_spustu" class="form-control"
+                                   step="0.1" min="1100" max="1850" required placeholder="np. 1425.0"
+                                   value="{{ form_data.get('temperatura_spustu_input', '') }}">
+                            <div class="form-text">Dopuszczalny zakres technologiczny: 1100–1850 °C.</div>
+                        </div>
+
+                        <div class="col-12">
+                            <label for="uwagi" class="form-label fw-semibold">Uwagi technologiczne</label>
+                            <textarea id="uwagi" name="uwagi" class="form-control" rows="3" maxlength="255"
+                                      placeholder="Opcjonalne uwagi mistrza zmiany...">{{ form_data.get('uwagi', '') }}</textarea>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('szczegoly_wytopu', wytop_id=wytop_id) if tryb == 'edycja' else url_for('lista_wytopow') }}"
+                           class="btn btn-outline-secondary">
+                            Anuluj
+                        </a>
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-check-lg me-1"></i>
+                            {% if tryb == 'edycja' %}Zapisz zmiany{% else %}Utwórz wytop{% endif %}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
