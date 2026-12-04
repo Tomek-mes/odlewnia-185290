@@ -1,4 +1,15 @@
-[README.md](https://github.com/user-attachments/files/35583676/README.md)
+# Odlewnia – wytopy (Web Online + MS Access + MySQL/Flask)
+
+## Wersja webowa online (GitHub Pages – bez XAMPP)
+
+Aplikacja działa bezpośrednio w przeglądarce pod adresem: **https://tomek-mes.github.io/odlewnia-185290/**
+
+- **Brak wymaganego serwera / XAMPP:** baza danych działa lokalnie w przeglądarce w oparciu o **SQLite (WebAssembly / `sql.js`)** z automatycznym zapisem zmian w `localStorage`.
+- **Pliki wersji online:** `index.html`, `web/schema-seed.js`, `web/core.js`, `web/views-wytopy.js`, `web/views-forms.js`, `web/views-reports.js`, `.nojekyll`.
+- **Funkcje:** pełny rejestr wytopów z filtrami i kartami KPI, dodawanie/edycja/usuwanie wytopów, rejestracja próbek i analizy chemicznej (ocena `OK` / `POZA NORMĄ`), dodawanie odlewów z wyliczaniem uzysku, wszystkie 4 raporty Q1–Q4 na żywo, interaktywna **Konsola SQL**, eksport pliku `.sqlite` oraz przycisk **Resetuj bazę**.
+
+---
+
 # Odlewnia – wytopy (Microsoft Access `.accdb`)
 
 Kompletny projekt relacyjnej bazy danych **Microsoft Access** dla zakładu odlewniczego, obejmujący ewidencję pieców topielnych, gatunków stopów, norm składu chemicznego, przeprowadzonych wytopów, próbek laboratoryjnych, wyników analizy spektrometrycznej oraz powstałych odlewów.
@@ -7,6 +18,8 @@ Kompletny projekt relacyjnej bazy danych **Microsoft Access** dla zakładu odlew
 
 | Plik | Opis |
 | --- | --- |
+| `index.html`, `web/` | Statyczna aplikacja webowa na GitHub Pages działająca bez XAMPP (SQLite WASM `sql.js` + Bootstrap 5) |
+| `odlewnia_mysql_flask/` | Wersja serwerowa w Pythonie (Flask + PyMySQL + MySQL/XAMPP) |
 | `Odlewnia_Wytopy.accdb` | Gotowa, zweryfikowana baza danych Microsoft Access (7 tabel, 6 relacji z wymuszoną integralnością referencyjną, 4 zapisane kwerendy SQL) |
 | `build_odlewnia_db.py` | Samodzielny skrypt w Pythonie (`win32com.client` / `DAO.DBEngine.120`), który od zera generuje bazę, schemat, dane testowe, kwerendy oraz uruchamia weryfikację |
 | `Odlewnia_UI.bas` | Moduł VBA do zaimportowania w MS Access — automatycznie tworzy formularz główny `frm_Wytopy_Glowny` (lista + szczegóły + dodawanie/edycja + podformularze próbek, wyników i odlewów) oraz 4 sformatowane raporty `rpt_Q1`–`rpt_Q4` |
