@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Dodaj próbkę – Wytop {{ wytop.numer_wytopu }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white">
+                <h1 class="h5 mb-0">
+                    <i class="bi bi-eyedropper me-2"></i>Nowa próbka i analiza chemiczna dla wytopu {{ wytop.numer_wytopu }}
+                </h1>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-light border small mb-3">
+                    <strong>Gatunek stopu:</strong> {{ wytop.kod_gatunku }} – {{ wytop.nazwa_gatunku }}.
+                    Poniżej wyświetlono pierwiastki wraz z dopuszczalnym zakresem normy (min–max).
+                </div>
+
+                <form method="post" novalidate>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label for="kod_probki" class="form-label fw-semibold">Kod próbki *</label>
+                            <input type="text" id="kod_probki" name="kod_probki" class="form-control"
+                                   maxlength="40" required value="{{ kod_probki }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="data_pobrania" class="form-label fw-semibold">Data i godzina pobrania *</label>
+                            <input type="datetime-local" id="data_pobrania" name="data_pobrania" class="form-control"
+                                   required value="{{ data_pobrania }}">
+                        </div>
+                    </div>
+
+                    <h2 class="h6 fw-bold mb-2">Wyniki analizy spektrometrycznej [% wag.]</h2>
+                    <div class="table-responsive mb-3">
+                        <table class="table table-bordered align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Pierwiastek</th>
+                                    <th class="text-center">Norma min [%]</th>
+                                    <th class="text-center">Norma max [%]</th>
+                                    <th style="width: 220px;">Zmierzona zawartość [%]</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for n in normy %}
+                                    <tr>
+                                        <td class="fw-bold">{{ n.pierwiastek }}</td>
+                                        <td class="text-center">{{ "%.3f"|format(n.min_procent) }}</td>
+                                        <td class="text-center">{{ "%.3f"|format(n.max_procent) }}</td>
+                                        <td>
+                                            <input type="number" step="0.001" min="0" max="100"
+                                                   name="el_{{ n.pierwiastek }}"
+                                                   class="form-control form-control-sm"
+                                                   placeholder="np. {{ '%.3f'|format((n.min_procent + n.max_procent) / 2) }}"
+                                                   value="{{ entered_values.get(n.pierwiastek, '') }}">
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="row g-2 align-items-end mb-4">
+                        <div class="col-md-5">
+                            <label class="form-label small text-muted mb-1">Opcjonalny dodatkowy pierwiastek (symbol)</label>
+                            <input type="text" name="extra_pierwiastek" maxlength="10" class="form-control form-control-sm"
+                                   placeholder="np. Cu, Mo, Ti" value="{{ extra_pierwiastek }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small text-muted mb-1">Zawartość [%]</label>
+                            <input type="number" step="0.001" min="0" max="100" name="extra_wartosc"
+                                   class="form-control form-control-sm" placeholder="np. 0.150" value="{{ extra_wartosc }}">
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('szczegoly_wytopu', wytop_id=wytop.id) }}" class="btn btn-outline-secondary">
+                            Anuluj
+                        </a>
+                        <button type="submit" class="btn btn-success px-4">
+                            <i class="bi bi-check-lg me-1"></i>Zapisz próbkę i wyniki
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

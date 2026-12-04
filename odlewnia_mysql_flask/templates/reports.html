@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}Raporty (Q1–Q4) – Odlewnia{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h1 class="h3 mb-1"><i class="bi bi-bar-chart-line me-2 text-primary"></i>Raporty odlewni (na żywo z MySQL)</h1>
+    <p class="text-muted small mb-0">
+        Wyniki 4 zapytań analitycznych odpowiadających dokładnie skryptowi <code>sql/reports.sql</code>.
+    </p>
+</div>
+
+<!-- RAPORT 1 -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">1. Wytopy ze składem chemicznym poza normą</span>
+        <span class="badge bg-light text-danger">{{ q1_poza_norma|length }} przekroczeń</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover table-sm align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Nr wytopu</th>
+                    <th>Data spustu</th>
+                    <th>Gatunek</th>
+                    <th>Kod próbki</th>
+                    <th>Pierwiastek</th>
+                    <th class="text-end">Wynik [%]</th>
+                    <th class="text-center">Norma (min–max) [%]</th>
+                    <th class="text-center">Odchylenie</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in q1_poza_norma %}
+                    <tr>
+                        <td class="fw-semibold">
+                            <a href="{{ url_for('szczegoly_wytopu', wytop_id=r.id_wytopu) }}">{{ r.numer_wytopu }}</a>
+                        </td>
+                        <td>{{ r.data_wytopu.strftime('%Y-%m-%d %H:%M') if r.data_wytopu is not string else r.data_wytopu }}</td>
+                        <td><span class="badge bg-secondary">{{ r.kod_gatunku }}</span></td>
+                        <td>{{ r.kod_probki }}</td>
+                        <td class="fw-bold">{{ r.pierwiastek }}</td>
+                        <td class="text-end fw-bold text-danger">{{ "%.3f"|format(r.zawartosc_procent) }}</td>
+                        <td class="text-center">{{ "%.3f"|format(r.min_procent) }} – {{ "%.3f"|format(r.max_procent) }}</td>
+                        <td class="text-center">
+                            <span class="badge {% if r.odchylenie == 'Poniżej min' %}bg-primary{% else %}bg-danger{% endif %}">
+                                {{ r.odchylenie }}
+                            </span>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="8" class="text-center text-muted py-3">Wszystkie zbadane wytopy mieszczą się w normie.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- RAPORT 2 i RAPORT 3 obok siebie na szerokich ekranach -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">2. Suma ton stopu wg gatunku</span>
+                <span class="badge bg-light text-primary">Łącznie: {{ "%.3f"|format(laczna_masa_ton) }} t</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-striped table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Kod gatunku</th>
+                            <th>Nazwa</th>
+                            <th class="text-end">Wytopy</th>
+                            <th class="text-end">Suma [t]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in q2_suma_ton %}
+                            <tr>
+                                <td class="fw-bold">{{ r.kod_gatunku }}</td>
+                                <td class="small">{{ r.nazwa_gatunku }}</td>
+                                <td class="text-end">{{ r.liczba_wytopow }}</td>
+                                <td class="text-end fw-semibold">{{ "%.3f"|format(r.suma_ton) }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">3. Średnia temperatura spustu na piecu</span>
+                <span class="badge bg-light text-dark">{{ q3_srednia_temp|length }} pieców</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-striped table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Symbol pieca</th>
+                            <th>Status</th>
+                            <th class="text-end">Wytopy</th>
+                            <th class="text-end">Śr. temp. [°C]</th>
+                            <th class="text-end">Zakres [°C]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in q3_srednia_temp %}
+                            <tr>
+                                <td>
+                                    <div class="fw-bold">{{ r.symbol }}</div>
+                                    <div class="text-muted small">{{ r.typ }}</div>
+                                </td>
+                                <td>
+                                    <span class="badge {% if r.status == 'Aktywny' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                                        {{ r.status }}
+                                    </span>
+                                </td>
+                                <td class="text-end">{{ r.liczba_wytopow }}</td>
+                                <td class="text-end fw-bold">
+                                    {{ "%.1f"|format(r.srednia_temp_c) if r.srednia_temp_c is not none else '—' }}
+                                </td>
+                                <td class="text-end small text-muted">
+                                    {% if r.min_temp_c is not none %}
+                                        {{ "%.0f"|format(r.min_temp_c) }}–{{ "%.0f"|format(r.max_temp_c) }}
+                                    {% else %}—{% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- RAPORT 4 -->
+<div class="card shadow-sm">
+    <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">4. Wytopy bez pobranej próbki (LEFT JOIN ... IS NULL)</span>
+        <span class="badge bg-dark">{{ q4_bez_probki|length }} wytopów</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover table-sm align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Nr wytopu</th>
+                    <th>Data spustu</th>
+                    <th>Gatunek</th>
+                    <th>Piec</th>
+                    <th class="text-end">Masa [t]</th>
+                    <th class="text-end">Temp. [°C]</th>
+                    <th>Uwagi</th>
+                    <th class="text-end">Akcja</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in q4_bez_probki %}
+                    <tr>
+                        <td class="fw-semibold">
+                            <a href="{{ url_for('szczegoly_wytopu', wytop_id=r.id_wytopu) }}">{{ r.numer_wytopu }}</a>
+                        </td>
+                        <td>{{ r.data_wytopu.strftime('%Y-%m-%d %H:%M') if r.data_wytopu is not string else r.data_wytopu }}</td>
+                        <td><span class="badge bg-secondary">{{ r.kod_gatunku }}</span></td>
+                        <td>{{ r.symbol_pieca }}</td>
+                        <td class="text-end">{{ "%.3f"|format(r.masa_ton) }}</td>
+                        <td class="text-end">{{ "%.1f"|format(r.temperatura_spustu) }}</td>
+                        <td class="small text-muted">{{ r.uwagi or '—' }}</td>
+                        <td class="text-end">
+                            <a href="{{ url_for('dodaj_probke', wytop_id=r.id_wytopu) }}" class="btn btn-sm btn-outline-success">
+                                Dodaj próbkę
+                            </a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="8" class="text-center text-muted py-3">Wszystkie wytopy posiadają pobrane próbki.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

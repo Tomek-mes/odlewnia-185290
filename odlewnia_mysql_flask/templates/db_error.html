@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Błąd połączenia z MySQL – Odlewnia{% endblock %}
+
+{% block content %}
+<div class="card border-danger shadow-sm">
+    <div class="card-header bg-danger text-white fw-semibold">
+        <i class="bi bi-database-x me-2"></i>Nie można połączyć się z bazą danych MySQL
+    </div>
+    <div class="card-body">
+        <p class="mb-2">Aplikacja napotkała błąd bazy danych:</p>
+        <pre class="bg-light border rounded p-3 text-danger small">{{ error_message }}</pre>
+        <h2 class="h6 fw-bold mt-3">Sprawdź konfigurację w <code>config.py</code> / XAMPP:</h2>
+        <ul class="small mb-3">
+            <li>Upewnij się, że usługa <strong>MySQL</strong> w panelu XAMPP jest uruchomiona.</li>
+            <li>Upewnij się, że w phpMyAdmin zaimportowano kolejno pliki <code>sql/schema.sql</code> oraz <code>sql/seed.sql</code>.</li>
+            <li>Aktualne parametry połączenia: <code>{{ config.MYSQL_USER }}@{{ config.MYSQL_HOST }}:{{ config.MYSQL_PORT }}/{{ config.MYSQL_DATABASE }}</code>.</li>
+        </ul>
+        <a href="{{ url_for('lista_wytopow') }}" class="btn btn-primary btn-sm">Spróbuj ponownie</a>
+    </div>
+</div>
+{% endblock %}
